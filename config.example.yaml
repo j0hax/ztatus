@@ -1,0 +1,54 @@
+# ztatus configuration example.
+#
+# Environment variable references are expanded before parsing:
+#   ${VAR}       required; error if unset
+#   ${VAR:-def}  optional with default
+#   $VAR         same as ${VAR}
+#   $$           literal dollar sign
+
+zulip:
+  site: https://chat.example.com
+  email: j0hax@example.com
+  # Prefer the environment or a key file over an inline key:
+  #   - ZTATUS_ZULIP_API_KEY environment variable, or
+  #   - apiKeyFile: /run/secrets/ztatus-api-key
+  apiKey: ${ZTATUS_ZULIP_API_KEY}
+
+calendar:
+  # How often feeds are fetched and the status re-evaluated.
+  pollInterval: 5m
+  feeds:
+    - name: private
+      url: https://calendar.google.com/calendar/ical/me%40example.com/private-abc123/basic.ics
+
+    # A feed that must not leak titles into Zulip:
+    - name: work
+      url: https://outlook.office.com/owa/calendar/xyz/calendar.ics
+      headers:
+        Authorization: Bearer ${WORK_FEED_TOKEN}
+      exclude: ["^Focus Time$", "^Lunch$"]
+      redactText: "In a meeting"
+
+    # A local file (e.g. synced by vdirsyncer):
+    - name: local
+      path: /home/johannes/.local/share/calendars/personal.ics
+
+status:
+  # Go template; available fields: .Summary .Location .Feed .Start .End
+  busyTemplate: "{{.Summary}}"
+  busyEmoji: "calendar"
+  # While free: the empty string clears the status. Set text/emoji to
+  # always show something instead.
+  freeText: ""
+  freeEmoji: ""
+  # Mark busy slightly before an event starts, release slightly after.
+  leadTime: 1m
+  tailTime: 1m
+  # Which event wins when several overlap: "longest" or "first".
+  pick: longest
+  # Zulip rejects status_text longer than 60 code points.
+  maxLength: 60
+
+# Hold off when the status was changed manually (or by another tool),
+# until the calendar state changes again (busy <-> free).
+respectManualStatus: true
